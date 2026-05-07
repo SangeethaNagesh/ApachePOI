@@ -1,25 +1,40 @@
-package com.example.ApachePoiPoc;
+package com.example.ApachePoiPoc.service;
 
+import org.apache.poi.openxml4j.exceptions.NotOfficeXmlFileException;
 import org.apache.poi.ss.usermodel.*;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.stereotype.Service;
 import org.springframework.web.multipart.MultipartFile;
+import com.example.ApachePoiPoc.exception.ExcelParsingException;
 
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 @Service
 public class ExcelService {
 
+    private static final Logger logger =
+            LoggerFactory.getLogger(ExcelService.class);
+
     public List<Map<String, Object>> parseExcel(MultipartFile file) {
 
+
+        logger.info("Excel parsing started");
+
         if (file == null || file.isEmpty()) {
-            throw new RuntimeException(
+
+            logger.error("Uploaded file is empty");
+
+            throw new ExcelParsingException(
                     "File is required and cannot be empty");
         }
+
+        logger.info("File received: {}", file.getOriginalFilename());
 
         String contentType = file.getContentType();
         String originalFilename = file.getOriginalFilename();
@@ -30,12 +45,17 @@ public class ExcelService {
                 originalFilename == null ||
                 !originalFilename.toLowerCase().endsWith(".xlsx")) {
 
-            throw new RuntimeException(
+            logger.error("Invalid file format: {}", originalFilename);
+
+            throw new ExcelParsingException(
                     "Only Excel files (.xlsx) are allowed");
         }
 
         try (InputStream inputStream = file.getInputStream();
              Workbook workbook = new XSSFWorkbook(inputStream)) {
+
+            logger.info("Workbook opened successfully");
+
 
             List<Map<String, Object>> dataList =
                     new ArrayList<>();
@@ -45,7 +65,7 @@ public class ExcelService {
             Row headerRow = sheet.getRow(0);
 
             if (headerRow == null) {
-                throw new RuntimeException(
+                throw new ExcelParsingException(
                         "Excel file must have a header row");
             }
 
@@ -78,12 +98,31 @@ public class ExcelService {
                 }
             }
 
+            logger.info("Excel parsing completed. Total rows parsed: {}",
+                    dataList.size());
+
+            logger.info("***********************");
+
             return dataList;
 
-        } catch (Exception e) {
+        }
+        catch (NotOfficeXmlFileException e) {
 
-            throw new RuntimeException(
-                    "Failed to parse Excel file: " + e.getMessage());
+            logger.error("Invalid Excel file content", e);
+
+            throw new ExcelParsingException(
+                    "Uploaded file is not a valid Excel file");
+        }
+        catch (ExcelParsingException e) {
+
+            throw e;
+        }
+        catch (Exception e) {
+
+            logger.error("Unexpected error while parsing Excel", e);
+
+            throw new ExcelParsingException(
+                    "Failed to parse Excel file");
         }
     }
 

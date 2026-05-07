@@ -1,4 +1,4 @@
-package com.example.ApachePoiPoc;
+package com.example.ApachePoiPoc.exception;
 
 
 import org.springframework.http.ResponseEntity;
@@ -35,4 +35,6 @@ public class GlobalExceptionHandler {
                         "message", "Required request part 'file' is missing"
                 ));
     }
+
+
 }
