@@ -20,12 +20,18 @@ public class ExcelController {
     }
 
     @PostMapping("/upload")
-    public ResponseEntity<?> uploadExcel(
+    public ResponseEntity<ApiResponse<?>> uploadExcel(
             @RequestParam("file") MultipartFile file) {
 
         List<Map<String, Object>> data =
                 excelService.parseExcel(file);
 
-        return ResponseEntity.ok(data);
+        ApiResponse<?> response =
+                new ApiResponse<>(
+                        true,
+                        "Excel parsed successfully",
+                        data
+                );
+        return ResponseEntity.ok(response);
     }
 }
